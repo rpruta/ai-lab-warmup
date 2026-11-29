@@ -1,0 +1,11 @@
+# Sekrety: klucze API, hasła
+.env
+
+# Środowisko wirtualne Pythona (tworzy je uv)
+.venv/
+
+# Skompilowany Python, odtwarzany automatycznie
+__pycache__/
+
+# Śmieci macOS: metadane Findera w każdym folderze
+.DS_Store
