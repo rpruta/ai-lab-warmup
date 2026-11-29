@@ -47,3 +47,12 @@
 - Co może pójść źle: publiczne repo + klucz w commicie; reakcja: unieważnić klucz.
 - Koszt: 0 zł dziś. Przed pierwszym kluczem API: limit wydatków i alert.
 - Decyzja: brak nowego ADR.
+
+## 2026-11-24 (wieczór): podręcznik, tożsamość gita, ścieżki
+- Tryb: głęboki (przekroczony czasowo)
+- Co zadziałało: ścieżki bezwzględne (`~/Downloads`, `mv` do `docs`); diff czytany samodzielnie; decyzja o dwóch commitach; `git pull` po merge bez przypominania.
+- Co nie zadziałało: dwie komendy w jednej linii (znowu); ścieżka bez folderu `docs`; literówki w opcjach (`--rest-author`); ostatni argument `push` jako nazwa pliku zamiast gałęzi; spacja w nazwie folderu (`~/Pobrane rzeczy`; realna nazwa to `Downloads`).
+- Nowe pojęcia (3): `git config` (tożsamość, noreply), `--amend` (tylko przed pushem), `mv źródło cel`.
+- Co może pójść źle: auto-skonfigurowany e-mail z nazwy hosta wylądowałby w publicznej historii; po wysłaniu commita nie przepisujemy historii.
+- Koszt: 0 zł. Przed pierwszym kluczem API: limit wydatków i alert.
+- Decyzja: podręcznik zostaje w formie Markdown z ramkami GitHub (pastelowy HTML odłożony, bo to druga kopia do utrzymania). Uzupełniamy po każdych zajęciach.
