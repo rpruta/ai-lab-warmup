@@ -37,7 +37,8 @@ Wiedza „jak to się robi", ułożona jak książka kucharska: jedno pytanie = 
 
 1. [Jak przesłać zmianę do repo na GitHubie](#1-jak-przesłać-zmianę-do-repo-na-githubie)
 2. [Skąd zsh wie, który program uruchomić](#2-skąd-zsh-wie-który-program-uruchomić-path-i-symlinki)
-
+3. [Jak założyć projekt Pythona z `uv`](#3-jak-założyć-projekt-pythona-z-uv)
+4. [Jak sprawdzić, czy Git ignoruje plik, i co z kluczem, który już wyciekł](#4-jak-sprawdzić-czy-git-ignoruje-plik-i-co-z-kluczem-który-już-wyciekł)
 ---
 
 ## 1. Jak przesłać zmianę do repo na GitHubie
@@ -161,8 +162,7 @@ Bierze wszystko naraz, także ukryte pliki jak `.env`. W publicznym repo klucz w
 
 Brak typu i opis czynności zamiast zmiany. Dobra: `docs: add learning log`.
 </details>
-
-**🔗 Powiązane:** wpis 2; do dopisania: `.gitignore` i `.env.example`.
+**🔗 Powiązane:** wpisy 2, 3 i 4; do dopisania: `.env.example`.
 
 ---
 
@@ -235,3 +235,161 @@ Przy aktualizacji instaluje nową wersję obok starej i tylko przepina symlink. 
 </details>
 
 **🔗 Powiązane:** do dopisania: duplikat `/opt/homebrew/bin` w PATH (hipoteza do sprawdzenia).
+
+---
+
+## 3. Jak założyć projekt Pythona z `uv`
+
+**🎯 Kiedy tego użyć:** zaczynasz nowy projekt w Pythonie i chcesz mieć własne, odizolowane środowisko oraz powtarzalne wersje bibliotek.
+
+> [!NOTE]
+> 🔵 **Model mentalny.** Globalny Python trzyma jedną wersję każdej biblioteki, więc dwa projekty z różnymi wymaganiami zaczynają sobie przeszkadzać. **Wirtualne środowisko (`.venv`)** to osobna skrzynka z narzędziami dla jednego projektu. `uv` zakłada ją i wypełnia, a `pyproject.toml` to lista zakupów tej skrzynki.
+
+### 🪜 Kroki
+
+**Krok 1: Sprawdź, czy `uv` jest zainstalowany.**
+
+```zsh
+uv --version
+```
+
+Oczekiwany wynik: numer wersji, np. `uv 0.13.9`. Przy `command not found` zainstaluj: `brew install uv`.
+
+**Krok 2: Utwórz branch na tę pracę.**
+
+```zsh
+git switch -c chore/init-uv-project
+```
+
+Typ `chore` to konfiguracja bez nowej funkcji (patrz wpis 1, krok 2).
+
+**Krok 3: Zainicjuj projekt.**
+
+```zsh
+uv init
+```
+
+Tworzy `pyproject.toml`, `.python-version` i folder `src/`.
+
+> [!WARNING]
+> 🟡 `uv init` bierze pierwszego Pythona, którego znajdzie. Na macOS to systemowy 3.9, który jest już po końcu wsparcia, i zapisuje `requires-python = ">=3.9"`. Nie zostawiaj tego.
+
+**Krok 4: Zobacz, co `uv` wpisał.**
+
+```zsh
+cat pyproject.toml
+```
+
+Szukaj linijki `requires-python`.
+
+**Krok 5: Przypnij wersję Pythona.**
+
+```zsh
+uv python pin 3.12
+```
+
+Oczekiwany wynik: `Updated .python-version from 3.9 -> 3.12`.
+
+**Krok 6: Wyrównaj obietnicę z rzeczywistością.**
+
+```zsh
+sed -i '' 's/>=3.9/>=3.12/' pyproject.toml
+```
+
+`sed` podmienia tekst w pliku, a `-i ''` to wersja dla macOS, która edytuje plik w miejscu.
+
+> [!IMPORTANT]
+> 🟣 `.python-version` mówi, **którego Pythona używam**. `requires-python` mówi, **z czym projekt ma działać**. Obie wartości muszą być spójne (u nas 3.12 i `>=3.12`).
+
+**Krok 7: Zbuduj środowisko.**
+
+```zsh
+uv sync
+```
+
+Tworzy folder `.venv` i plik `uv.lock`. Jeśli 3.12 nie ma jeszcze na Macu, `uv` sam ją pobierze.
+
+**Krok 8: Sprawdź, czego używa skrzynka.**
+
+```zsh
+uv run python --version
+```
+
+> [!TIP]
+> 🟢 **Jak sprawdzić.** Wynik to `Python 3.12.x`, mimo że prompt może dalej pokazywać `3.9.6`. Prompt pokazuje Pythona z `PATH`, a `uv run` bierze interpreter z `.venv/bin` w projekcie (zasada `PATH` jak we wpisie 2).
+
+**Krok 9: Zacommituj tylko pliki projektu.**
+
+```zsh
+git add .python-version pyproject.toml src/ uv.lock
+git status
+```
+
+Dalej jak we wpisie 1, od kroku 5 (commit, push, PR, merge).
+
+> [!IMPORTANT]
+> 🟣 `.venv` **nie** wchodzi do repo (ukrywa go `.gitignore`, patrz wpis 4). `uv.lock` **wchodzi**, bo daje te same wersje na każdej maszynie.
+
+> [!CAUTION]
+> 🔴 **Bezpieczeństwo.** `uv.lock` przypina dokładne wersje i sumy kontrolne bibliotek, więc podmieniona paczka nie przejdzie weryfikacji. Nie chroni jednak przed złośliwą paczką, którą sam dodasz za pierwszym razem (*supply chain attack*). To inny atak niż prompt injection: tam złośliwy jest **tekst**, który model bierze za polecenie, a tu złośliwy jest **kod** w bibliotece. Dodawaj tylko znane zależności.
+
+### 🧠 Sprawdź się
+
+**1.** Dwa projekty potrzebują tej samej biblioteki w różnych wersjach. Co się stanie bez osobnych środowisk i jak to rozwiązać?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Globalny Python trzyma jedną wersję, więc jeden z projektów dostanie niewłaściwą. Rozwiązanie: osobne `.venv` dla każdego projektu.
+</details>
+
+**2.** Czym różni się `.python-version` od `requires-python`?
+
+<details>
+<summary>Odpowiedź</summary>
+
+`.python-version` to wersja, której używam do uruchamiania, a `requires-python` to minimalna wersja, z którą projekt ma działać. Powinny być spójne.
+</details>
+
+**3.** Prompt pokazuje Pythona 3.9, a `uv run python --version` wypisuje 3.12. Dlaczego?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Zwykłe `python` zsh szuka w `PATH` od lewej i bierze systemowego. `uv run` pomija `PATH` i używa interpretera z `.venv/bin` w projekcie.
+</details>
+
+**🔗 Powiązane:** wpis 1 (commit, push, PR), wpis 2 (`PATH`), wpis 4 (`.gitignore`); do dopisania: `uv add`.
+
+---
+
+## 4. Jak sprawdzić, czy Git ignoruje plik, i co z kluczem, który już wyciekł
+
+**🎯 Kiedy tego użyć:** plik (np. `.env` albo `.venv/`) nie pokazuje się w `git status`, albo właśnie dodałeś do repo coś z sekretem.
+
+> [!NOTE]
+> 🔵 **Model mentalny.** `.gitignore` to lista „tego Git nie ma śledzić", sprawdzana tylko dla plików, których Git jeszcze nie zna (*untracked*). Plik, który już wszedł do commita, jest śledzony i reguła go nie rusza. `.gitignore` nie działa wstecz.
+
+### 🪜 Kroki
+
+**Krok 1: Zobacz stan pliku.**
+
+```zsh
+git status
+```
+
+Zmieniony plik śledzony pokazuje `modified`. Nowy plik, którego Git nie zna, pokazuje się w *Untracked files*, chyba że ukrywa go reguła.
+
+**Krok 2: Zapytaj Git wprost, kto ukrywa plik.**
+
+```zsh
+git check-ignore -v .venv
+```
+
+Format wyniku: `plik-z-regułą:numer-linii:reguła  ścieżka`, np. `.gitignore:5:.venv/  .venv`. Brak wyniku oznacza, że plik nie jest ignorowany.
+
+**Krok 3: Dopisz regułę przed utworzeniem pliku z sekretem.**
+
+Wpis w `.gitignore` (np. `.env`) robisz **zanim** w repo pojawi się plik z kluczem, nie po.
+
+>
