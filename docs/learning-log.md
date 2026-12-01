@@ -56,3 +56,35 @@
 - Co może pójść źle: auto-skonfigurowany e-mail z nazwy hosta wylądowałby w publicznej historii; po wysłaniu commita nie przepisujemy historii.
 - Koszt: 0 zł. Przed pierwszym kluczem API: limit wydatków i alert.
 - Decyzja: podręcznik zostaje w formie Markdown z ramkami GitHub (pastelowy HTML odłożony, bo to druga kopia do utrzymania). Uzupełniamy po każdych zajęciach.
+
+## 2026-11-29: obieg branch → PR, .gitignore
+- Tryb: głęboki (z przerwą ok. 4 h)
+- Co zadziałało: modified vs untracked (test „co przetrwa klonowanie”); `git switch -c`; zrozumienie, dlaczego `.gitignore` musi być przed `.env`; diagnoza „Już aktualne” po pominiętym merge.
+- Co nie zadziałało: przypomnienie `commit --amend` i `git add` (pomylone z push); nazwa gałęzi ze spacjami i podwójnym prefiksem; `pull` przed merge PR na GitHubie; komunikaty commit i PR z podpowiedzią.
+- Nowe pojęcia (3): `.gitignore` (śledzenie, nie czytanie), nazwy gałęzi `typ/opis`, `push -u` (upstream).
+- Na później: `uv`, venv, `pyproject.toml`; `git restore`.
+- Co może pójść źle: `.gitignore` nie działa wstecz; klucz w kodzie lub w pliku o innej nazwie (`.env.local`); `git add -f`. Klucz tylko w `.env`, w kodzie odczyt ze zmiennej środowiskowej.
+- Koszt: 0 zł. Przed pierwszym kluczem API: limit wydatków (bezpiecznik) i alert (czujnik dymu).
+- Decyzja: brak nowego ADR.
+- Następny krok: tydzień 4, `uv` i pierwszy skrypt w Pythonie.
+
+## 2026-12-01: uv, venv, pyproject.toml
+- Tryb: standard
+- Co zadziałało: `.gitignore` a pliki śledzone (modified); klucz: najpierw unieważnić; `git check-ignore -v` do diagnozy; `uv run` używa `.venv`, a prompt pokazuje Pythona z `PATH`; komunikat commita po szkicu z dziurami.
+- Co nie zadziałało: nazwa gałęzi `typ/opis` (pomyłka z `git add`, do powtórki); commit po polsku i z listą plików zamiast celu; prompt injection vs supply chain pomylone.
+- Nowe pojęcia (3): `uv`, wirtualne środowisko (.venv), `pyproject.toml` (+ `requires-python` vs `.python-version`, `uv.lock`).
+- Na później: `uv add`, `git restore`, `push -u` i PR dla tej gałęzi, skróty w sumach kontrolnych `uv.lock`.
+- Co może pójść źle: supply chain (złośliwa biblioteka); `uv.lock` przypina wersje i hashe, ale nie chroni przed paczką dodaną w dobrej wierze za pierwszym razem. Zależności dodawać tylko znane.
+- Koszt: 0 zł. Przed pierwszym kluczem API: limit wydatków, alert, limit kroków pętli.
+- Decyzja: Python 3.12 zamiast systemowego 3.9 (EOL), brak osobnego ADR.
+- Następny krok: `push -u`, PR i merge `chore/init-uv-project`; osobny commit dla logu; pierwszy skrypt `uv run`.
+## 2026-12-01: uv, venv, pyproject.toml
+- Tryb: standard
+- Co zadziałało: `.gitignore` a pliki śledzone (modified); klucz: najpierw unieważnić; `git check-ignore -v` do diagnozy; `uv run` używa `.venv`, a prompt pokazuje Pythona z `PATH`; komunikat commita po szkicu z dziurami.
+- Co nie zadziałało: nazwa gałęzi `typ/opis` (pomyłka z `git add`, do powtórki); commit po polsku i z listą plików zamiast celu; prompt injection vs supply chain pomylone.
+- Nowe pojęcia (3): `uv`, wirtualne środowisko (.venv), `pyproject.toml` (+ `requires-python` vs `.python-version`, `uv.lock`).
+- Na później: `uv add`, `git restore`, skróty w sumach kontrolnych `uv.lock`.
+- Co może pójść źle: supply chain (złośliwa biblioteka); `uv.lock` przypina wersje i hashe, ale nie chroni przed paczką dodaną w dobrej wierze za pierwszym razem. Zależności dodawać tylko znane.
+- Koszt: 0 zł. Przed pierwszym kluczem API: limit wydatków, alert, limit kroków pętli.
+- Decyzja: Python 3.12 zamiast systemowego 3.9 (EOL), brak osobnego ADR.
+- Następny krok: pierwszy skrypt `uv run`.
