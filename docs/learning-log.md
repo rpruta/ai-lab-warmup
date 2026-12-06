@@ -101,3 +101,15 @@
 - Następny krok: push i pierwszy PR dla feat/welcom-script
 - Po sesji: podręcznik .md -> HTML (scripts/build_handbook.py), uv add --dev markdown (3.11.4)
 - Decyzja: .md jako źródło, HTML generowany (ADR do spisania)
+
+## 2026-12-06: pierwszy push, PR i merge
+- Tryb: głęboki (ok. 60 min)
+- Co zrobiłem: rename gałęzi na feat/welcome-script, push -u, PR z merge'em, nowa gałąź docs/handbook-html, commit 591e317
+- Co zadziałało: odczyt git status/--short; sprawdzenie diffu przed merge'em; samodzielne wnioski o przyczynie błędu przy switch
+- Co nie zadziałało i dlaczego: mylenie nazwy gałęzi, tytułu PR i nazwy pliku (trzy razy wpisana nazwa zamiast tego, o co pytałem); commit na main jako odruch
+- Nowe pojęcia: upstream (-u), PR jako przegląd diffu, switch -c
+- Na później: merge vs squash vs rebase, git stash, git restore, build vs chore, ruff format
+- Co może pójść źle: dorzucenie niezwiązanych zmian do cudzego PR; git add . wciągający klucz lub plik generowany
+- Koszt utrzymania: 0 zł (brak wywołań API)
+- Następny krok: drugi commit (scripts/, pyproject.toml, uv.lock), push, PR, git switch main && git pull
+- Decyzja: nowa gałąź zamiast stash/main; podręcznik .md jako źródło, HTML generowany (ADR do spisania)
