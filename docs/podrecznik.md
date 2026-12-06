@@ -39,6 +39,8 @@ Wiedza „jak to się robi", ułożona jak książka kucharska: jedno pytanie = 
 2. [Skąd zsh wie, który program uruchomić](#2-skąd-zsh-wie-który-program-uruchomić-path-i-symlinki)
 3. [Jak założyć projekt Pythona z `uv`](#3-jak-założyć-projekt-pythona-z-uv)
 4. [Jak sprawdzić, czy Git ignoruje plik, i co z kluczem, który już wyciekł](#4-jak-sprawdzić-czy-git-ignoruje-plik-i-co-z-kluczem-który-już-wyciekł)
+5. [Jak napisać i uruchomić skrypt przez `uv run`](#5-jak-napisać-i-uruchomić-skrypt-przez-uv-run)
+6. [Jak zainstalować rozszerzenia w VS Code i wskazać Pythona z projektu](#6-jak-zainstalować-rozszerzenia-w-vs-code-i-wskazać-pythona-z-projektu)
 ---
 
 ## 1. Jak przesłać zmianę do repo na GitHubie
@@ -392,4 +394,229 @@ Format wyniku: `plik-z-regułą:numer-linii:reguła  ścieżka`, np. `.gitignore
 
 Wpis w `.gitignore` (np. `.env`) robisz **zanim** w repo pojawi się plik z kluczem, nie po.
 
->
+> [!WARNING]
+> 🟡 Dopisanie `.env` do `.gitignore` **po** commicie nic nie daje: po zmianie `git status` pokaże `zmieniono: .env` (*modified*), a nie ukryje pliku.
+
+**Krok 4: Sprawdź to w piaskownicy (bez prawdziwych sekretów).**
+
+```zsh
+cd "$(mktemp -d)"
+git init
+echo "KLUCZ=udawany" > .env
+git add .env
+git commit -m "test: add env"
+echo ".env" > .gitignore
+echo "KLUCZ=nowy_udawany" > .env
+git status
+```
+
+Oczekiwany wynik: `.env` jako zmodyfikowany, `.gitignore` jako nieśledzony. Gdy czegoś brakuje, `git log --stat --oneline` pokaże, co weszło do commita, a `cat .env`, czy treść się zmieniła (tylko dla fałszywki).
+
+> [!CAUTION]
+> 🔴 Prawdziwy klucz trafił na GitHuba: **najpierw unieważnij klucz**, dopiero potem sprzątaj. Prawdziwego `.env` nie wklejaj do czatu.
+
+### 🧠 Sprawdź się
+
+**1.** `.env` był już w commicie, potem dopisałeś go do `.gitignore` i zmieniłeś. Co pokaże `git status`?
+
+<details>
+<summary>Odpowiedź</summary>
+
+`zmieniono: .env`. `.gitignore` dotyczy tylko plików nieśledzonych.
+</details>
+
+**2.** Klucz wyciekł na GitHuba. Co robisz najpierw?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Unieważniam klucz.
+</details>
+
+**3.** Jak sprawdzić, która reguła ukrywa plik?
+
+<details>
+<summary>Odpowiedź</summary>
+
+`git check-ignore -v ścieżka`.
+</details>
+
+**🔗 Powiązane:** wpisy 1 i 3.
+
+---
+
+## 5. Jak napisać i uruchomić skrypt przez `uv run`
+
+**🎯 Kiedy tego użyć:** masz projekt z `uv` i chcesz uruchomić w nim plik `.py`.
+
+> [!NOTE]
+> 🔵 **Model mentalny.** `uv run` to taksówka, która zna adres: sama jedzie do `.venv` projektu. Gołe `python` bierze pierwszego z brzegu z `PATH`, bez bibliotek projektu.
+
+### 🪜 Kroki
+
+**Krok 1: Wejdź do projektu i utwórz gałąź.**
+
+```zsh
+cd ~/projects/ai-lab-warmup
+git switch main
+git switch -c feat/welcome-script
+```
+
+> [!WARNING]
+> 🟡 `feat: opis` to format **commita**. Gałąź to `feat/opis`, bez spacji i dwukropka.
+
+**Krok 2: Utwórz plik w VS Code.**
+
+```zsh
+code src/ai_lab_warmup/welcome.py
+```
+
+Wpisz i zapisz (`Cmd+S`):
+
+```python
+print("Welcome to the AI Lab!")
+```
+
+**Krok 3: Uruchom w terminalu.**
+
+```zsh
+uv run python src/ai_lab_warmup/welcome.py
+```
+
+> [!WARNING]
+> 🟡 `src`, nie `scr`. Linijki `Built` i `Installed` to synchronizacja `.venv`, nie błąd.
+
+> [!TIP]
+> 🟢 **Jak sprawdzić.** Na ekranie: `Welcome to the AI Lab!`.
+
+**Krok 4: Przed commitem przejrzyj zmiany.**
+
+```zsh
+git status
+git diff uv.lock
+```
+
+U nas `uv run` dogonił w `uv.lock` wymaganie z `pyproject.toml` (`>=3.9` na `>=3.12`). Z widoku `diff` wychodzi się klawiszem `q`.
+
+**Krok 5: Dwie sprawy, dwa commity.**
+
+```zsh
+git add uv.lock
+git commit -m "chore: sync uv.lock with requires-python 3.12"
+git add src/ai_lab_warmup/welcome.py
+git commit -m "feat: add welcome script"
+```
+
+> [!CAUTION]
+> 🔴 **Koszt:** 0 zł, skrypt nie woła żadnego API.
+
+**Przy okazji: gdzie jest mój folder?**
+
+```zsh
+find ~ -type d -name ai-lab-warmup -not -path "*/Library/*" 2>/dev/null
+```
+
+`2>/dev/null` wyrzuca komunikaty błędów (*stderr*), np. `Operation not permitted`.
+
+### 🧠 Sprawdź się
+
+**1.** Czym różni się `uv run python plik.py` od `python plik.py` bez aktywowanego `.venv`?
+
+<details>
+<summary>Odpowiedź</summary>
+
+`uv run` używa `.venv` projektu. `python` bierze pierwszego z `PATH`, bez bibliotek projektu.
+</details>
+
+**2.** Jak utworzyć gałąź na nową funkcję i od razu się przełączyć?
+
+<details>
+<summary>Odpowiedź</summary>
+
+`git switch -c feat/krotki-opis`.
+</details>
+
+**3.** Co robi `2>/dev/null`?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Wyrzuca komunikaty błędów (stderr), zwykłe wyniki zostają.
+</details>
+
+**🔗 Powiązane:** wpisy 1, 3 i 4; do dopisania: `ruff format`.
+
+---
+
+## 6. Jak zainstalować rozszerzenia w VS Code i wskazać Pythona z projektu
+
+**🎯 Kiedy tego użyć:** VS Code proponuje rozszerzenie, zaczynasz pracę z nowym językiem albo edytor widzi innego Pythona niż `uv run`.
+
+> [!NOTE]
+> 🔵 **Model mentalny.** Rozszerzenie to dodatkowe narzędzie w warsztacie, a wybór interpretera to wskazanie, z którego silnika korzysta edytor. Terminal i VS Code to dwóch kierowców: powinni mieć tę samą mapę (`.venv`).
+
+### 🪜 Kroki
+
+**Krok 1: Zainstaluj rozszerzenia po identyfikatorze.**
+
+```zsh
+code --install-extension ms-python.python
+code --install-extension charliermarsh.ruff
+```
+
+Python od Microsoftu daje uruchamianie i wybór interpretera, Ruff pilnuje stylu i błędów.
+
+> [!CAUTION]
+> 🔴 **Bezpieczeństwo.** Rozszerzenie to kod działający z Twoimi uprawnieniami. Sprawdź wydawcę i dokładny identyfikator (*supply chain*).
+
+> [!WARNING]
+> 🟡 Przycisk *Switch to Pre-Release Version* oznacza, że masz już wersję stabilną. Nie klikaj, pre-release to wersja testowa.
+
+**Krok 2: Sprawdź listę.**
+
+```zsh
+code --list-extensions
+```
+
+U nas obok Pythona pojawiły się `ms-python.vscode-pylance`, `ms-python.debugpy` i `ms-python.vscode-python-envs`.
+
+**Krok 3: Otwórz folder projektu.**
+
+```zsh
+cd ~/projects/ai-lab-warmup
+code .
+```
+
+**Krok 4: Wskaż interpreter.** `Cmd+Shift+P`, potem **Python: Select Interpreter** i pozycja z `.venv` (3.12).
+
+> [!TIP]
+> 🟢 **Jak sprawdzić.** Po otwarciu pliku `.py` w prawym dolnym rogu widać `3.12` i `.venv`.
+
+### 🧠 Sprawdź się
+
+**1.** Co sprawdzasz przed instalacją rozszerzenia?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Wydawcę i dokładny identyfikator, bo rozszerzenie działa z moimi uprawnieniami.
+</details>
+
+**2.** Po co wskazywać interpreter z `.venv`?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Żeby edytor widział tego samego Pythona i te same biblioteki co `uv run`.
+</details>
+
+**3.** Jak wyświetlić zainstalowane rozszerzenia z terminala?
+
+<details>
+<summary>Odpowiedź</summary>
+
+`code --list-extensions`.
+</details>
+
+**🔗 Powiązane:** wpisy 3 i 5.
+

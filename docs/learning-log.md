@@ -88,3 +88,16 @@
 - Koszt: 0 zł. Przed pierwszym kluczem API: limit wydatków, alert, limit kroków pętli.
 - Decyzja: Python 3.12 zamiast systemowego 3.9 (EOL), brak osobnego ADR.
 - Następny krok: pierwszy skrypt `uv run`.
+
+## 2026-12-05: pierwszy skrypt przez uv run
+- Tryb: standard (+15 min)
+- Co zrobiłem: eksperyment z .gitignore, welcome.py, gałąź feat/welcom-script, commity d8746d1 i 793d39c
+- Co zadziałało: unieważnienie klucza jako pierwszy krok; uv run (po podpowiedziach); samodzielnie poprawiona ścieżka scr -> src
+- Co nie zadziałało i dlaczego: .gitignore a śledzone pliki (mylone z untracked); nazwa gałęzi typ/opis (mylona z formatem commita)
+- Nowe pojęcia: stderr i 2>/dev/null
+- Na później: git branch -m, ruff format, uv add, git restore
+- Co może pójść źle: wyciek klucza ze śledzonego .env
+- Koszt utrzymania: 0 zł (brak wywołań API)
+- Następny krok: push i pierwszy PR dla feat/welcom-script
+- Po sesji: podręcznik .md -> HTML (scripts/build_handbook.py), uv add --dev markdown (3.11.4)
+- Decyzja: .md jako źródło, HTML generowany (ADR do spisania)
