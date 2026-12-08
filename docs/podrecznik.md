@@ -620,3 +620,16 @@ Wydawcę i dokładny identyfikator, bo rozszerzenie działa z moimi uprawnieniam
 
 **🔗 Powiązane:** wpisy 3 i 5.
 
+## Po merge'u: sprzątanie
+
+**Jak ściągnąć zmiany i usunąć gałąź?**
+
+```bash
+git switch main && git pull && git branch -d nazwa-galezi
+```
+
+**Git nie chce przełączyć gałęzi. Co robić?**
+
+Najpierw `git status`, potem `git diff plik`. Użyj `git restore plik` tylko, gdy zmiany na pewno są zbędne.
+
+**Uważaj:** `git restore` kasuje niezacommitowane zmiany bezpowrotnie.
