@@ -9,3 +9,6 @@ __pycache__/
 
 # Śmieci macOS: metadane Findera w każdym folderze
 .DS_Store
+
+# generowane z docs/podrecznik.md
+docs/podrecznik.html
