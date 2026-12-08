@@ -113,3 +113,15 @@
 - Koszt utrzymania: 0 zł (brak wywołań API)
 - Następny krok: drugi commit (scripts/, pyproject.toml, uv.lock), push, PR, git switch main && git pull
 - Decyzja: nowa gałąź zamiast stash/main; podręcznik .md jako źródło, HTML generowany (ADR do spisania)
+
+## 2026-12-08: domknięcie PR i pierwszy ADR
+- Tryb: głęboki
+- Co zrobiłem: git pull po merge'u, .gitignore dla podrecznik.html, ADR 0001, PR, merge, usunięcie gałęzi
+- Co zadziałało: git switch -c z pamięci; komplet komend bez błędów po odblokowaniu switch
+- Co nie zadziałało i dlaczego: switch zablokowany przez niezacommitowany log; nie pamiętałem -u i Files changed
+- Nowe pojęcia: git restore, ADR, git branch -d
+- Na później: git stash, merge vs squash vs rebase, ruff format
+- Co może pójść źle: przeoczenie czegoś w diffie przed merge'em (np. klucza)
+- Koszt utrzymania: 0 zł; ręczne budowanie HTML po zmianach
+- Decyzja: ADR 0001
+- Następny krok: Python, httpx i publiczne API
