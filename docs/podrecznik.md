@@ -633,3 +633,41 @@ git switch main && git pull && git branch -d nazwa-galezi
 Najpierw `git status`, potem `git diff plik`. Użyj `git restore plik` tylko, gdy zmiany na pewno są zbędne.
 
 **Uważaj:** `git restore` kasuje niezacommitowane zmiany bezpowrotnie.
+
+## 2026-12-15: HTTP i pierwsze wywołanie API (httpx)
+
+### Co się dzieje, gdy skrypt "pyta API o dane"?
+Wysyła **żądanie** (metoda, URL, nagłówki, opcjonalnie body) i dostaje **odpowiedź** (kod statusu, nagłówki, body). Analogia: list polecony do urzędu i odpowiedź z urzędu.
+
+### Kody statusu
+- 2xx: sukces (200 OK)
+- 4xx: błąd po stronie klienta, czyli Twojego żądania (404 Not Found)
+- 5xx: błąd po stronie serwera (500, 503)
+
+> Zwróć uwagę: `httpx` NIE rzuca błędu przy 4xx/5xx. Bez `response.raise_for_status()` dostajesz cichy, pusty wynik (np. `{}`) i błąd wychodzi dopiero później.
+
+### `.text` vs `.json()`
+`.text` to surowy tekst, `.json()` to sparsowany słownik Pythona (`dict`). `["title"]` działa dopiero na `dict`.
+
+### Komendy
+| Co chcę zrobić | Komenda |
+|---|---|
+| Dodać bibliotekę | `uv add httpx` |
+| Uruchomić skrypt w środowisku projektu | `uv run python scripts/first_call.py` |
+| Nowa gałąź i przełączenie (zmiany w plikach idą z Tobą) | `git switch -c feat/nazwa` |
+| Pierwszy push gałęzi (zapamiętuje upstream) | `git push -u origin feat/nazwa` |
+| Zmienić nazwę gałęzi (przed pushem) | `git branch -m nowa-nazwa` |
+| Zobaczyć, co weszło do commita | `git show --stat` |
+| Cofnąć ostatni commit, zostawić zmiany | `git reset --soft HEAD~1` |
+| Wyjąć plik z poczekalni | `git restore --staged plik` |
+| Usunąć zmergowaną gałąź lokalnie | `git branch -d nazwa` |
+
+> Zwróć uwagę:
+> - `HEAD~1` z **tyldą**, nie z myślnikiem.
+> - `git commit -am` zabiera WSZYSTKIE zmienione pliki śledzone. Przed nim sprawdź `git status`, albo dodawaj pliki po nazwie.
+> - `-d` odmawia usunięcia niezmergowanej gałęzi (kosz), `-D` kasuje bez pytania (niszczarka).
+> - Plik tekstowy powinien kończyć się znakiem nowej linii.
+
+### Bezpieczeństwo i koszt
+- Odpowiedź z zewnętrznego API to niezaufane dane. Przy podaniu jej do LLM-a grozi prompt injection.
+- Koszt LLM = (tokeny wejściowe × cena + tokeny wyjściowe × cena) × liczba uruchomień. Loguj koszt runu.
