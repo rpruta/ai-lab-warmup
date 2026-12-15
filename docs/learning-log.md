@@ -125,3 +125,15 @@
 - Koszt utrzymania: 0 zł; ręczne budowanie HTML po zmianach
 - Decyzja: ADR 0001
 - Następny krok: Python, httpx i publiczne API
+
+## 2026-12-15: pierwsze wywołanie API przez httpx
+- Tryb: głęboki
+- Co zrobiłem: gałąź feat/httpx-first-call, uv add httpx, scripts/first_call.py, raise_for_status, PR z opisem, merge, git branch -d
+- Co zadziałało: git push -u z pamięci; przeczytanie diffu w Files changed; wniosek, że 404 to 4xx
+- Co nie zadziałało i dlaczego: nie pamiętałem git branch -d i różnicy -d/-D (odtworzone pod koniec); plik założony w złym katalogu; brak newline na końcu pliku
+- Nowe pojęcia: request/response, kody statusu, JSON vs dict
+- Na później: git stash, merge vs squash vs rebase, ruff format, timeout i obsługa błędów w httpx
+- Co może pójść źle: odpowiedź z API to niezaufane dane (prompt injection przy podaniu do LLM-a), brak walidacji kształtu odpowiedzi
+- Koszt utrzymania: 0 zł; przy LLM koszt = tokeny × cena × liczba uruchomień, trzeba logować koszt runu
+- Decyzja: raise_for_status() zawsze po żądaniu; skrypty w scripts/
+- Następny krok: funkcja fetch_todo(id) z timeoutem i obsługą błędów
