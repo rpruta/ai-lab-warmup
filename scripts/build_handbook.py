@@ -58,7 +58,7 @@ def main() -> None:
     text = text.replace("<details>", '<details markdown="1">')
     body = markdown.markdown(
         convert_boxes(text),
-        extensions=["fenced_code", "md_in_html", "toc"],
+        extensions=["fenced_code", "md_in_html", "tables", "toc"],
         extension_configs={"toc": {"slugify": slugify}},
     )
     page = (
