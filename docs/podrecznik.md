@@ -671,3 +671,95 @@ Wysyła **żądanie** (metoda, URL, nagłówki, opcjonalnie body) i dostaje **od
 ### Bezpieczeństwo i koszt
 - Odpowiedź z zewnętrznego API to niezaufane dane. Przy podaniu jej do LLM-a grozi prompt injection.
 - Koszt LLM = (tokeny wejściowe × cena + tokeny wyjściowe × cena) × liczba uruchomień. Loguj koszt runu.
+
+## 2026-12-17: Funkcja `fetch_todo`: timeout, wyjątki i sprzątanie po PR
+
+### Czemu `raise_for_status()` zamiast `if/else` ze zwracaniem błędu?
+Funkcja, która przy błędzie zwraca `{"error": ...}`, przemyca awarię w miejscu, gdzie wywołujący oczekuje danych, i ten nie odróżni jednego od drugiego. Zasada **fail loudly**: błąd ma wyglądać jak błąd, czyli wyjątek. `raise_for_status()` rzuca `HTTPStatusError` dla każdego 4xx i 5xx, a przy 2xx nic nie robi.
+
+```python
+def fetch_todo(todo_id: int) -> dict:
+    url = f"https://jsonplaceholder.typicode.com/todos/{todo_id}"
+    response = httpx.get(url, timeout=10.0)
+    response.raise_for_status()
+    return response.json()
+```
+
+> [!IMPORTANT]
+> 🟣 **Zasada.** Po każdym żądaniu `raise_for_status()`. Funkcja zwraca dane albo rzuca wyjątek, nigdy "dane z błędem w środku".
+
+### Dwa rodzaje problemów z wywołaniem API
+Analogia: listonosz.
+
+| Co się stało | Przykład | Wyjątek w `httpx` |
+|---|---|---|
+| Listonosz nie dojechał (brak odpowiedzi) | brak sieci, serwer milczy | `RequestError`, m.in. `TimeoutException` (`ConnectTimeout`) |
+| Dojechał ze złą wiadomością (jest odpowiedź, status 4xx/5xx) | 404, 500 | `HTTPStatusError` |
+
+Oba siedzą pod wspólnym `HTTPError`, więc można je złapać razem albo osobno.
+
+### Timeout
+- `httpx` ma domyślnie 5 s bezczynności sieci i potem rzuca `TimeoutException` (sprawdzone w dokumentacji `httpx`). Jawny `timeout=10.0` to widoczna w kodzie decyzja, którą łatwo zmienić.
+- Wartość to kompromis: za krótka uzna wolne, ale zdrowe odpowiedzi za awarię, za długa pozwoli martwemu serwerowi blokować skrypt.
+- Rachunek: 100 wywołań martwego serwera × 10 s ≈ 17 min (przy 5 s ≈ 8 min).
+
+> [!TIP]
+> 🟢 **Jak zobaczyć timeout na własne oczy.** Tymczasowo ustaw `timeout=0.001`, zapisz plik i uruchom skrypt. Zobaczysz `httpx.ConnectTimeout: timed out`. Potem przywróć sensowną wartość.
+
+### Komendy
+| Co chcę zrobić | Komenda |
+|---|---|
+| Uruchomić skrypt w środowisku projektu | `uv run scripts/fetch_todo.py` |
+| Założyć pusty plik i otworzyć go w VS Code | `touch scripts/plik.py && code scripts/plik.py` |
+| Wrócić na `main` i ściągnąć aktualny stan | `git switch main && git pull` |
+| Zobaczyć gałęzie lokalne | `git branch` |
+| Usunąć zmergowaną gałąź lokalnie | `git branch -d nazwa` |
+
+### Commity: typy Conventional Commits
+Format: `typ: krótki opis` (po angielsku, w trybie rozkazującym). Najczęstsze typy: `feat` (nowa funkcja), `fix` (poprawka błędu), `docs` (dokumentacja), `refactor` (zmiana bez zmiany działania), `test`, `chore` (porządki). Opis mówi, *co zyskujesz*, np. `feat: add fetch_todo with timeout and status check`.
+
+> [!WARNING]
+> 🟡 **Na co uważać.**
+> - **Kropka na karcie pliku w VS Code** = plik ma niezapisane zmiany. `uv run` czyta wersję z dysku, więc bez zapisu (Cmd+S) odpali starą wersję i np. nic nie wypisze.
+> - **`git branch -d` odmawia, gdy gałąź ma commity niezmergowane do innej gałęzi.** Nie chodzi o niezacommitowane zmiany. Gałąź to etykieta na commicie: usuniesz etykietę, a commit zostanie bez nazwy.
+> - **Przycisk "Delete branch" na GitHubie kasuje tylko gałąź zdalną.** Lokalna zostaje, sprawdź `git branch` i usuń ją przez `git branch -d`.
+> - **`print(...)` na poziomie modułu wykonuje się przy imporcie** pliku, razem z żądaniem sieciowym. Poprawka na następną sesję: osłona `if __name__ == "__main__":`.
+> - Uzasadnienie wartości `timeout` typu "tak jest w dokumentacji" nie wystarcza: przykład w dokumentacji to składnia, nie zalecenie.
+
+### Co `.json()` robi, a czego nie
+- Parsuje tekst z sieci w obiekt Pythona (`dict` lub `list`): JSON `false` to `False`, `null` to `None`.
+- **Niczego nie wykonuje** (inaczej niż niebezpieczny `eval`).
+- Sprawdza tylko, czy tekst jest poprawnym JSON-em, **a nie czy ma pola, których oczekujesz**.
+
+> [!CAUTION]
+> 🔴 **Bezpieczeństwo i koszt.**
+> - Odpowiedź z API to niezaufane dane. Tekst z niej, podany modelowi LLM, może udawać polecenia (pośrednia **prompt injection**), więc sprawdzaj kształt i zawartość, zanim go przekażesz dalej.
+> - Koszt jednego uruchomienia z LLM = tokeny × cena modelu × liczba uruchomień (tokeny wejściowe i wyjściowe mają różne ceny). Loguj koszt runu.
+
+### 🧠 Sprawdź się
+
+**1.** Czym różni się brak odpowiedzi od odpowiedzi ze statusem 500 i jakie wyjątki `httpx` im odpowiadają?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Brak odpowiedzi (brak sieci, timeout) to `RequestError` rzucany już przy wywołaniu. Odpowiedź z 4xx/5xx jest normalną odpowiedzią i dopiero `raise_for_status()` zamienia ją w `HTTPStatusError`.
+</details>
+
+**2.** Kiedy `git branch -d` odmówi usunięcia gałęzi i dlaczego?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Gdy gałąź ma commity, których nie ma w innej gałęzi (niezmergowane). Po usunięciu etykiety nic by już na nie nie wskazywało.
+</details>
+
+**3.** Dlaczego funkcja ma rzucać wyjątek, a nie zwracać `{"error": ...}`?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Bo wywołujący nie odróżni takiego `dict` od prawdziwych danych. Błąd ma być głośny (fail loudly).
+</details>
+
+**🔗 Powiązane:** sekcja 2026-12-15 (kody statusu, `.text` vs `.json()`) i wpis 5 (`uv run`).

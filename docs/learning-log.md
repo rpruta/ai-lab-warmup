@@ -137,3 +137,15 @@
 - Koszt utrzymania: 0 zł; przy LLM koszt = tokeny × cena × liczba uruchomień, trzeba logować koszt runu
 - Decyzja: raise_for_status() zawsze po żądaniu; skrypty w scripts/
 - Następny krok: funkcja fetch_todo(id) z timeoutem i obsługą błędów
+
+## 2026-12-17: fetch_todo z timeoutem i obsługą statusu
+- Tryb: głęboki
+- Co zrobiłem: gałąź feat/fetch-todo, scripts/fetch_todo.py (fetch_todo(todo_id) -> dict), raise_for_status(), timeout=10.0, commit feat, push -u, PR z opisem, review diffu, merge, git branch -d
+- Co zadziałało: git switch -c z pamięci; raise_for_status() po podpowiedziach; wybór -d; ConnectTimeout zobaczony na żywo (timeout=0.001); rachunek 100 × 5 s ≈ 8 min
+- Co nie zadziałało i dlaczego: -d odmawia przy niezmergowanych commitach, nie przy niezacommitowanych zmianach (mylone commit i merge); początkowo zwracałem {"error": ...} zamiast wyjątku; niezapisany plik (kropka w VS Code); uzasadnienie timeoutu "bo w dokumentacji" (to był przykład składni); typ commita "fetch" zamiast feat; nie zauważyłem print() na poziomie modułu, który odpala się przy imporcie
+- Nowe pojęcia: timeout, fail loudly (wyjątek zamiast danych błędu), hierarchia wyjątków httpx (RequestError vs HTTPStatusError)
+- Na później: git stash, merge vs squash vs rebase, ruff format, if __name__ == "__main__":, try/except u wywołującego, retry, walidacja kształtu odpowiedzi
+- Co może pójść źle: odpowiedź z API to niezaufane dane (pośrednia prompt injection przy podaniu do LLM-a); .json() sprawdza tylko poprawność JSON-a, nie kształt; brak obsługi wyjątków u wywołującego
+- Koszt utrzymania: 0 zł; przy LLM koszt = tokeny × cena modelu × liczba uruchomień, logować koszt runu; martwy serwer × 100 wywołań × 10 s ≈ 17 min
+- Decyzje: błąd HTTP = wyjątek (raise_for_status()), nie dane; jawny timeout=10.0 (API zwykle odpowiada szybko, kompromis: za długi blokuje skrypt)
+- Następny krok: osłona if __name__ == "__main__": i try/except u wywołującego
