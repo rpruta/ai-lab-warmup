@@ -831,3 +831,56 @@ Bo to dwa minusy, a nie podkreślniki. Specjalna zmienna ma po dwa podkreślniki
 </details>
 
 **🔗 Powiązane:** sekcja 2026-12-17 (`fetch_todo`, timeout, wyjątki).
+
+
+## 2026-12-19: Jak wyciszyć jaskrawe kolory terminala w VS Code
+
+**🎯 Kiedy tego użyć:** tekst w terminalu (np. prompt) jest zbyt jaskrawy i męczy oczy.
+
+> [!NOTE]
+> 🔵 **Model mentalny.** Terminal nie ma własnych kolorów, tylko paletę 16 kolorów ANSI (czerwony, zielony, żółty itd.), którą ustawia motyw. Prompt mówi "wypisz to na żółto", a VS Code decyduje, jaki to dokładnie odcień. Zmieniasz odcień w palecie i zmienia się wszędzie, gdzie ten kolor jest użyty.
+
+### 🪜 Kroki
+
+**Krok 1: Otwórz ustawienia jako plik.** `Cmd+Shift+P`, wpisz `Open User Settings (JSON)` i wybierz **Preferences: Open User Settings (JSON)**.
+
+**Krok 2: Dopisz blok na końcu pliku**, przed zamykającą `}`. Poprzednia linia musi kończyć się przecinkiem.
+
+```jsonc
+  "workbench.colorCustomizations": {
+    "terminal.ansiYellow": "#b59f6b",
+    "terminal.ansiBrightYellow": "#c8b77d"
+  }
+```
+
+**Krok 3: Zapisz** (`Cmd+S`). Zmiana działa od razu.
+
+> [!TIP]
+> 🟢 **Jak sprawdzić.** Wciśnij Enter w terminalu. Nowy prompt narysuje się w wyciszonym kolorze.
+
+> [!WARNING]
+> 🟡 **Na co uważać.**
+> - Brak przecinka po poprzednim wpisie albo przecinek po ostatnim zepsuje JSON. Policz pary `{ }`: każda otwierająca ma mieć zamykającą.
+> - `Cmd+K` w terminalu to "wyczyść terminal". Paletę motywów otwierasz z edytora (`Cmd+K Cmd+T`) albo bezpiecznie z `Cmd+Shift+P`, wpisując `Color Theme`.
+> - To ustawienie siedzi w Twoim VS Code, nie w repo, więc nie trafi do GitHuba.
+> - Kolor za mocny lub za blady: zmień kod hex (ciemniejszy = niższe liczby, jaśniejszy = wyższe). Inne kolory mają analogiczne nazwy, np. `terminal.ansiRed`, `terminal.ansiGreen` (jasne wersje z `Bright`).
+
+### 🧠 Sprawdź się
+
+**1.** Skąd terminal bierze kolory tekstu?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Z palety 16 kolorów ANSI ustawianej przez motyw. Program (np. prompt) prosi o "żółty", a odcień wybiera VS Code.
+</details>
+
+**2.** Co oznacza `Cmd+K`, gdy fokus jest w terminalu?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Wyczyść terminal (widok znika, ale komendy i historia gałęzi nie).
+</details>
+
+**🔗 Powiązane:** sekcja 2026-12-19 (osłona `__main__`).
