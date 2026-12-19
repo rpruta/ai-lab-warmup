@@ -763,3 +763,71 @@ Bo wywołujący nie odróżni takiego `dict` od prawdziwych danych. Błąd ma by
 </details>
 
 **🔗 Powiązane:** sekcja 2026-12-15 (kody statusu, `.text` vs `.json()`) i wpis 5 (`uv run`).
+
+
+## 2026-12-19: Osłona `if __name__ == "__main__":`
+
+### Dlaczego import pliku nie powinien nic robić?
+Python wykonuje plik od góry do dołu także wtedy, gdy ktoś go tylko **importuje**. Definicja funkcji jest tylko zapisywana, ale kod stojący "luzem" na poziomie modułu (np. `print(fetch_todo(1))`) odpala się od razu, razem z żądaniem sieciowym.
+
+> [!NOTE]
+> 🔵 **Model mentalny.** Każdy plik ma tabliczkę na drzwiach: zmienną `__name__`. Gdy **Ty** uruchamiasz plik wprost (`uv run scripts/fetch_todo.py`), na tabliczce stoi `"__main__"`. Gdy **inny plik** go importuje, stoi nazwa modułu (tu `"fetch_todo"`). Kod może sprawdzić tabliczkę i zrobić coś tylko przy uruchomieniu wprost.
+
+```python
+def fetch_todo(todo_id: int) -> dict:
+    ...
+
+
+if __name__ == "__main__":
+    print(fetch_todo(1))
+```
+
+`print` ma wcięcie 4 spacji, bo należy do bloku `if`.
+
+> [!TIP]
+> 🟢 **Jak sprawdzić, że import nic nie robi.** `PYTHONPATH=scripts uv run python -c "import fetch_todo; print('import OK')"` ma wypisać **tylko** `import OK`. `PYTHONPATH=scripts` mówi Pythonowi, żeby szukał modułów także w folderze `scripts`, a `-c` wykonuje podany kod.
+
+### Komendy
+| Co chcę zrobić | Komenda |
+|---|---|
+| Zobaczyć tabliczkę `__name__` | dopisz na dole pliku `print(__name__)` i uruchom skrypt wprost (wypisze `__main__`) |
+| Sprawdzić, że import nie ma skutków ubocznych | `PYTHONPATH=scripts uv run python -c "import moj_modul; print('import OK')"` |
+| Sprzątanie po merge'u (cały zestaw) | `git switch main && git pull && git branch -d nazwa-galezi` |
+
+> [!WARNING]
+> 🟡 **Na co uważać.**
+> - `__name__` i `__main__` mają **dwa podkreślniki** z każdej strony (`Shift` + klawisz `-`), nie dwa myślniki. Z myślnikami (`--name--`) Python widzi dwa minusy i zgłasza `SyntaxError`.
+> - Wcięcie decyduje o tym, co należy do `if`. Linia bez wcięcia wykona się zawsze.
+> - Zapisz plik (`Cmd+S`, kropka na karcie ma zniknąć), zanim go uruchomisz.
+> - Diff w PR czytaj **przed** merge'em, nie po.
+
+> [!CAUTION]
+> 🔴 **Bezpieczeństwo i koszt.** Kod na poziomie modułu, który robi coś z efektem (żądanie sieciowe, zapis pliku, **wywołanie modelu LLM**), wykona się przy każdym imporcie, także gdy plik importuje narzędzie skanujące folder (testy, linter, indeksowanie edytora). Przy LLM oznacza to płatne wywołanie (tokeny × cena modelu) bez Twojej wiedzy. Akcje z efektem zawsze pod osłoną `__main__`.
+
+### 🧠 Sprawdź się
+
+**1.** Co zawiera `__name__`, gdy plik uruchamiasz wprost, a co, gdy ktoś go importuje?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Przy uruchomieniu wprost `"__main__"`, przy imporcie nazwę modułu (np. `"fetch_todo"`).
+</details>
+
+**2.** Co się stanie przy imporcie pliku, który ma `print(fetch_todo(1))` poza osłoną?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Wykona się od razu, wraz z żądaniem sieciowym, zanim ktokolwiek zawoła funkcję.
+</details>
+
+**3.** Czemu `--name--` daje `SyntaxError`?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Bo to dwa minusy, a nie podkreślniki. Specjalna zmienna ma po dwa podkreślniki z każdej strony.
+</details>
+
+**🔗 Powiązane:** sekcja 2026-12-17 (`fetch_todo`, timeout, wyjątki).
