@@ -6,4 +6,5 @@ def fetch_todo(todo_id: int) -> dict:
     response.raise_for_status()
     return response.json()
 
-print(fetch_todo(1))
+if __name__ == "__main__":
+    print(fetch_todo(1))
