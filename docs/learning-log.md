@@ -149,3 +149,15 @@
 - Koszt utrzymania: 0 zł; przy LLM koszt = tokeny × cena modelu × liczba uruchomień, logować koszt runu; martwy serwer × 100 wywołań × 10 s ≈ 17 min
 - Decyzje: błąd HTTP = wyjątek (raise_for_status()), nie dane; jawny timeout=10.0 (API zwykle odpowiada szybko, kompromis: za długi blokuje skrypt)
 - Następny krok: osłona if __name__ == "__main__": i try/except u wywołującego
+
+## 2026-12-18/19: osłona __main__ i obieg PR
+- Tryb: głęboki
+- Co zrobiłem: gałąź fix/main-guard, if __name__ == "__main__": w scripts/fetch_todo.py, test importu przez PYTHONPATH, commit fix, push -u, PR, review diffu (+2 −1), merge, git branch -d; PR #16 z podręcznikiem zmergowany przed review diffu
+- Co zadziałało: powtórka (fail loudly, git branch -d); sprzątanie po merge'u z własnego podręcznika; odczyt diffu; rozpoznanie typu fix dla błędu zachowania
+- Co nie zadziałało i dlaczego: PR #16 zmergowany przed review diffu; wpisałem --name-- zamiast __name__ (myślniki zamiast podkreślników); komenda wpisana, ale nie odpalona; wiadomość commita skopiowana z poprzedniego commita (zły typ i opis); sprzątanie po merge'u zrobione w 2/3 (brakowało git branch -d)
+- Nowe pojęcia: __name__ i __main__ (osłona), efekt uboczny przy imporcie, PYTHONPATH (tylko do testu)
+- Na później: git stash, merge vs squash vs rebase, ruff format, try/except u wywołującego, retry, walidacja kształtu odpowiedzi, kolory terminala (ANSI yellow)
+- Co może pójść źle: kod na poziomie modułu odpala się przy imporcie (żądania, a przy LLM koszty i niekontrolowane akcje); narzędzia skanujące foldery importują pliki
+- Koszt utrzymania: 0 zł; przy LLM w kodzie modułu każdy import to płatne wywołanie (tokeny × cena modelu × liczba importów)
+- Decyzje: kod z efektami zawsze pod osłoną __main__; typ commita fix dla błędu zachowania
+- Następny krok: try/except dla RequestError i HTTPStatusError u wywołującego
