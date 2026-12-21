@@ -161,3 +161,15 @@
 - Koszt utrzymania: 0 zł; przy LLM w kodzie modułu każdy import to płatne wywołanie (tokeny × cena modelu × liczba importów)
 - Decyzje: kod z efektami zawsze pod osłoną __main__; typ commita fix dla błędu zachowania
 - Następny krok: try/except dla RequestError i HTTPStatusError u wywołującego
+
+## 2026-12-21: try/except u wywołującego
+- Tryb: standardowy
+- Co zrobiłem: gałąź feat/handle-http-errors, try/except httpx.HTTPError wokół fetch_todo w bloku __main__, test na id 99999 (404), commit feat, push -u, PR, diff (+5 −1), merge, git branch -d
+- Co zadziałało: powtórka (prompt injection); przewidywanie wyniku dla id 99999; odczyt diffu przed merge'em; koszt retry (liczba prób × cena wywołania)
+- Co nie zadziałało i dlaczego: nie pamiętałem, czym różni się moment wyjątku przy timeoucie i przy 500 (odpowiedź podana); sprzątanie po merge'u składane po kawałku zamiast całej komendy (próba git branch -d na gałęzi, na której stoję); nie zapamiętałem liczby linii w diffie
+- Nowe pojęcia: try/except, łapanie wyjątku tam, gdzie wiadomo, co z nim zrobić
+- Na później: git stash, merge vs squash vs rebase, ruff format, walidacja kształtu odpowiedzi (JSONDecodeError, KeyError), kod wyjścia programu po błędzie, retry z limitem prób
+- Co może pójść źle: except httpx.HTTPError nie łapie JSONDecodeError ani KeyError; po except program kończy się kodem 0 (cichy sukces); komunikat błędu może zawierać URL
+- Koszt utrzymania: 0 zł; retry = liczba prób × cena wywołania (przy LLM tokeny × cena modelu × próby), zawsze limit prób
+- Decyzje: try/except u wywołującego, nie w fetch_todo; typ except zawsze konkretny, nigdy gołe except
+- Następny krok: test (gałąź, commit, push z pamięci), potem walidacja kształtu odpowiedzi
