@@ -884,3 +884,76 @@ Wyczyść terminal (widok znika, ale komendy i historia gałęzi nie).
 </details>
 
 **🔗 Powiązane:** sekcja 2026-12-19 (osłona `__main__`).
+
+
+## 2026-12-21: `try/except` u wywołującego
+
+### Co robi `try/except`?
+> [!NOTE]
+> 🔵 **Model mentalny.** Siatka pod trapezem. Wykonujesz ryzykowny kod w `try`. Jeśli nic nie poleci, `except` jest pomijany. Jeśli poleci wyjątek pasujący do tego w `except`, program skacze do `except` zamiast się wywrócić.
+
+```python
+if __name__ == "__main__":
+    try:
+        todo = fetch_todo(1)
+        print(todo)
+    except httpx.HTTPError as error:
+        print(f"Nie udało się pobrać todo: {error}")
+```
+
+`httpx.HTTPError` to wspólny rodzic obu rodzajów problemów: `RequestError` (brak odpowiedzi, np. timeout) i `HTTPStatusError` (zły status z `raise_for_status()`). `as error` daje dostęp do treści wyjątku, np. `Client error '404 Not Found' for url ...`.
+
+### Gdzie łapać wyjątek?
+> [!IMPORTANT]
+> 🟣 **Zasada.** Łap wyjątek **tam, gdzie wiesz, co z nim zrobić**. `fetch_todo` nie wie, czy wywołujący chce ponowić, pominąć czy przerwać program, więc rzuca wyjątek (fail loudly), a `try/except` stoi u wywołującego.
+
+Gdyby `fetch_todo` łapała błąd sama i zwracała `None`, wywołujący nie odróżniłby "nie ma takiego todo" od "serwer padł", a `None["title"]` rzuciłoby `TypeError` daleko od prawdziwej przyczyny. Analogia: pracownik magazynu zgłasza kierownikowi "brak towaru" zamiast po cichu wpisać "brak" i wrócić do pracy.
+
+### Czego `except httpx.HTTPError` nie łapie
+| Problem | Wyjątek | Dlaczego nie złapany |
+|---|---|---|
+| Serwer zwraca 200, ale nie-JSON (np. HTML) | `JSONDecodeError` | to nie jest błąd HTTP |
+| Poprawny JSON, ale brak klucza `title` | `KeyError` | problem kształtu danych, nie sieci |
+| Program po `except` kończy się kodem 0 | (brak) | harmonogram uzna, że się udało |
+
+> [!TIP]
+> 🟢 **Jak sprawdzić, że `except` działa.** Zmień `fetch_todo(1)` na `fetch_todo(99999)` (takiego todo nie ma), uruchom `uv run scripts/fetch_todo.py`. Powinieneś zobaczyć komunikat `Nie udało się pobrać todo: Client error '404 Not Found' ...`. Potem przywróć `1`.
+
+> [!WARNING]
+> 🟡 **Na co uważać.**
+> - `try` i `except` mają to samo wcięcie, a ich ciała o poziom głębiej.
+> - `except` bez konkretnego typu (gołe `except:`) łapie wszystko, także błędy w Twoim kodzie, i je ukrywa. Zawsze podawaj typ.
+> - `git branch -d` nie usunie gałęzi, na której stoisz: najpierw `git switch main`.
+
+> [!CAUTION]
+> 🔴 **Bezpieczeństwo i koszt.**
+> - Komunikat błędu może zawierać adres URL i fragmenty odpowiedzi, więc nie wypisuj go bezmyślnie tam, gdzie widzą go inni.
+> - Retry (ponawianie nieudanych żądań) mnoży koszt: liczba prób × cena wywołania (przy LLM tokeny × cena modelu × liczba prób). Zawsze **limit prób** i przerwy między próbami, inaczej awaria serwera zamienia się w lawinę wywołań.
+
+### 🧠 Sprawdź się
+
+**1.** Dlaczego `try/except` stoi u wywołującego, a nie wewnątrz `fetch_todo`?
+
+<details>
+<summary>Odpowiedź</summary>
+
+Bo tylko wywołujący wie, co zrobić z błędem (ponowić, pominąć, przerwać). Łapanie wewnątrz funkcji ukrywa przyczynę i zamienia błąd w pozornie poprawne dane (`None`).
+</details>
+
+**2.** Jakie dwa rodzaje wyjątków obejmuje `httpx.HTTPError`?
+
+<details>
+<summary>Odpowiedź</summary>
+
+`RequestError` (brak odpowiedzi, np. timeout) i `HTTPStatusError` (odpowiedź ze statusem 4xx/5xx po `raise_for_status()`).
+</details>
+
+**3.** Co się stanie, gdy serwer zwróci status 200 z HTML-em zamiast JSON-a?
+
+<details>
+<summary>Odpowiedź</summary>
+
+`.json()` rzuci `JSONDecodeError`, którego `except httpx.HTTPError` nie złapie, więc program wywali się stosem błędów.
+</details>
+
+**🔗 Powiązane:** sekcja 2026-12-17 (fail loudly, wyjątki `httpx`) i 2026-12-19 (osłona `__main__`).
