@@ -7,4 +7,8 @@ def fetch_todo(todo_id: int) -> dict:
     return response.json()
 
 if __name__ == "__main__":
-    print(fetch_todo(1))
+    try:
+        todo = fetch_todo(1)
+        print(todo)
+    except httpx.HTTPStatusError as error:
+        print(f"Nie udało się pobrać todo: {error}")
