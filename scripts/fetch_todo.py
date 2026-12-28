@@ -9,6 +9,9 @@ def fetch_todo(todo_id: int) -> dict:
 if __name__ == "__main__":
     try:
         todo = fetch_todo(1)
-        print(todo)
+        if "title" not in todo:
+            print("Błąd: w odpowiedzi brak pola title")
+        else:
+            print(todo["title"])
     except httpx.HTTPStatusError as error:
         print(f"Nie udało się pobrać todo: {error}")
