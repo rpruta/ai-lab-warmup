@@ -13,5 +13,5 @@ if __name__ == "__main__":
             print("Błąd: w odpowiedzi brak pola title")
         else:
             print(todo["title"])
-    except httpx.HTTPStatusError as error:
+    except httpx.HTTPError as error:
         print(f"Nie udało się pobrać todo: {error}")
