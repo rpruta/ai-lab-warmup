@@ -173,3 +173,27 @@
 - Koszt utrzymania: 0 zł; retry = liczba prób × cena wywołania (przy LLM tokeny × cena modelu × próby), zawsze limit prób
 - Decyzje: try/except u wywołującego, nie w fetch_todo; typ except zawsze konkretny, nigdy gołe except
 - Następny krok: test (gałąź, commit, push z pamięci), potem walidacja kształtu odpowiedzi
+
+## 2026-12-28: walidacja kształtu odpowiedzi
+- Tryb: głęboki
+- Co zrobiłem: test Git (test/git-recall); feat/validate-response: sprawdzenie pola title, commit, push, PR, merge
+- Co zadziałało: branch i commit z pamięci; odczyt KeyError; push z luką
+- Co nie zadziałało i dlaczego: w git add / push myliłem plik z gałęzią
+- Nowe pojęcia: walidacja kształtu, KeyError
+- Na później: except httpx.HTTPError (teraz tylko HTTPStatusError, timeout nie jest łapany), test ścieżki "brak pola", JSONDecodeError
+- Co może pójść źle: sprawdzamy tylko obecność title, nie typ ani długość
+- Koszt utrzymania: 0 zł (publiczne API, bez LLM)
+- Decyzje: znane komendy z luką, nowe gotowe
+- Następny krok: poprawić except i przetestować brak pola
+- Co może pójść źle: prompt injection przez title, koszt tokenów przy długim polu, null przechodzi walidację
+
+## 2026-12-29: łapanie wszystkich błędów httpx
+- Tryb: standardowy, przedłużony
+- Co zrobiłem: fix/catch-timeout: HTTPStatusError -> HTTPError, test timeoutu (0.001 s) i braku pola (git restore po teście), usunięty pusty folder sripts/
+- Co zadziałało: git switch -c i git add z plikiem; wymuszony timeout; diff przed commitem
+- Co nie zadziałało i dlaczego: mylone add/diff oraz feat/fix
+- Nowe pojęcia: hierarchia wyjątków
+- Na później: sprawdzenie typu i długości title, JSONDecodeError
+- Co może pójść źle: po except program kończy się kodem 0 (cichy sukces)
+- Koszt utrzymania: 0 zł
+- Następny krok: walidacja typu (isinstance) i limit długości title
